@@ -1,0 +1,24 @@
+axiom-monitor-http-endpoint/README.md
+  s_46da3a636aa22b::t_8073a37a9fc8b5 27-28
+axiom-monitor-http-endpoint/variables.tf
+  s_46da3a636aa22b::t_f672fa47580e33 65-75
+axiom-monitor-http-endpoint/locals.tf
+  s_46da3a636aa22b::t_d39022ce979992 39,46-60
+  s_46da3a636aa22b::t_95d1d2ef31e6cc 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "10d0a3b8973f978c3f17f9c2d64a75ff4673cb6f",
+  "prompts": {},
+  "sessions": {
+    "s_46da3a636aa22b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "46e85dc7-412e-4556-b012-b11b29fde938",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jakub Matějka <215660+JakubMatejka@users.noreply.github.com>"
+    }
+  }
+}
