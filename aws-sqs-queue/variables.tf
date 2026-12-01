@@ -22,10 +22,30 @@ variable "delay_seconds" {
   default     = 0
 }
 
+variable "alarm_mute_windows" {
+  type = map(object({
+    expression = string
+    duration   = string
+  }))
+  description = "Recurring windows that mute the main queue alarms (count warning, count critical, age), keyed by a short name. expression is a CloudWatch mute rule cron in UTC, e.g. cron(0 8 * * *); duration is ISO 8601, e.g. PT20M. An alarm still in ALARM when the window ends notifies then. DLQ alarms are never muted."
+  default     = {}
+
+  validation {
+    condition     = alltrue([for w in values(var.alarm_mute_windows) : startswith(w.expression, "cron(") && can(regex("^P", w.duration))])
+    error_message = "Each window needs expression cron(...) and an ISO 8601 duration such as PT20M."
+  }
+}
+
 variable "dlq_messages_count_threshold" {
   type        = number
-  description = "The number of messages in the dead letter queue to trigger an alarm."
+  description = "Visible DLQ messages that, held for dlq_renotify_interval_minutes, trigger the Grafana reminder."
   default     = 50
+}
+
+variable "dlq_messages_growth_threshold" {
+  type        = number
+  description = "Messages the DLQ (visible plus in flight) must grow by within 5 minutes to trigger the Slack warning."
+  default     = 5
 }
 
 variable "dlq_messages_increase_threshold" {
