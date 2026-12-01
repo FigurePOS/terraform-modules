@@ -62,6 +62,17 @@ variable "latency_percentile" {
   }
 }
 
+variable "latency_min_request_count" {
+  type        = number
+  default     = 20
+  description = "Requests the route needs in the averaging window (range_minutes - 5) before the latency monitor can alert. Below it the query returns 0, so one or two slow requests at night do not page. 0 disables the gate."
+
+  validation {
+    condition     = var.latency_min_request_count >= 0 && var.latency_min_request_count == floor(var.latency_min_request_count)
+    error_message = "latency_min_request_count must be a non-negative integer."
+  }
+}
+
 variable "latency_target" {
   type        = number
   description = "Latency threshold in seconds (matches fgr.http.server.request.duration unit)."

@@ -36,11 +36,27 @@ locals {
   EOT
 
   # avg of 1m p95s over a complete (range-5)m bucket. Clock-aligned; Datadog avg(last_10m):p95 at default 15m range.
-  latency_query = <<-EOT
+  latency_percentile_query = <<-EOT
     `${local.dataset}`:`fgr.http.server.request.duration`
     | where `service.name` == "${var.service_name}"
     | where `resource.name` == "${local.resource_name}"
     | bucket to 1m using interpolate_delta_histogram(${local.percentile})
     | align to ${local.align_minutes}m using avg
+  EOT
+
+  # Same bucket times the gate (1 when the bucket has enough requests, else 0). `group using max` drops the
+  # axiom.bucket tag so compute can pair the two series.
+  latency_query = var.latency_min_request_count == 0 ? local.latency_percentile_query : <<-EOT
+    (
+      ${indent(2, trimspace(local.latency_percentile_query))}
+      | group using max,
+      `${local.dataset}`:`fgr.http.server.request.count`
+      | where `service.name` == "${var.service_name}"
+      | where `resource.name` == "${local.resource_name}"
+      | align to ${local.align_minutes}m using sum
+      | group using sum
+      | map is::gte(${var.latency_min_request_count})
+    )
+    | compute latency using *
   EOT
 }
