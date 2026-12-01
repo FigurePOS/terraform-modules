@@ -1,0 +1,30 @@
+aws-sqs-queue/locals.tf
+  s_46da3a636aa22b::t_7aaf65d0311362 7-8
+README.md
+  s_46da3a636aa22b::t_1bbaaf6eab2b3a 34
+aws-sqs-queue/cloudwatch_alarms.tf
+  s_46da3a636aa22b::t_8fdaace71ec392 55-56
+  s_46da3a636aa22b::t_6e65601dc2ca75 189-214
+  s_46da3a636aa22b::t_81d1d3e19c69d9 3-4,6-9,11-12,14-18,20-33,36-54,57-58
+aws-sqs-queue/variables.tf
+  s_46da3a636aa22b::t_247d911b6dc111 25-38,41,45-49
+  s_46da3a636aa22b::t_5f9c86d73dc814 50
+aws-sqs-queue/main.tf
+  s_46da3a636aa22b::t_7efb36269c08f1 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7b541b1c33c412188a0dabaed594e233a838cfa5",
+  "prompts": {},
+  "sessions": {
+    "s_46da3a636aa22b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "46e85dc7-412e-4556-b012-b11b29fde938",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jakub Matějka <215660+JakubMatejka@users.noreply.github.com>"
+    }
+  }
+}
