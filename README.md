@@ -31,7 +31,7 @@ Creates S3 bucket.
 
 Creates SQS queue with its DeadLetterQueue.
 
-CloudWatch alarms cover the initial DLQ Slack alert (and increasing-rate paging). Grafana sends the 24h "still has messages" reminder (`destination=slack-platform-warnings`, `repeat=24h`); Slack re-notify interval is the monitoring notification policy in `infrastructure/aws/monitoring`. Requires the Grafana provider (`url` / `auth` minted by `fgr tf`).
+CloudWatch alarms cover the DLQ Slack alert when messages are added (`dlq_messages_growth_threshold` in 5 minutes; a standing backlog does not re-alert) and increasing-rate paging. `alarm_mute_windows` mutes the main queue alarms during a known daily burst (CloudWatch alarm mute rule, AWS provider >= 6.41); an alarm still breaching when the window ends notifies then. Grafana sends the 24h "still has messages" reminder (`destination=slack-platform-warnings`, `repeat=24h`); Slack re-notify interval is the monitoring notification policy in `infrastructure/aws/monitoring`. Requires the Grafana provider (`url` / `auth` minted by `fgr tf`).
 
 ## axiom-monitor-event-latency
 
