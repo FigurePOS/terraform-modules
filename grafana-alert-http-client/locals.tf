@@ -33,26 +33,28 @@ locals {
   ))
 
   # Histogram is recorded in ms via sendTimerMetric; convert to seconds for latency_target.
+  # Failed calls are left out: a client timeout would pin p95 at the timeout and fire together with error rate.
   latency_query = <<-EOT
     `${local.dataset}`:`fgr.http.client.request`
     ${local.where_clauses}
+    | where `http_status_class` != "${var.error_status_class}"
     | bucket to 1m using interpolate_delta_histogram(${local.percentile})
     | map / 1000
   EOT
 
-  # Same histogram; count rate of error_status_class vs all (Datadog used .count on the timer).
+  # Share of calls, counted from the histogram (Datadog used .count on the timer). `map rate` on this histogram
+  # is the rate of summed ms, which weights each call by its duration.
   error_rate_query = <<-EOT
     (
       `${local.dataset}`:`fgr.http.client.request`
       ${local.where_clauses}
       | where `http_status_class` == "${var.error_status_class}"
-      | map rate
-      | align to 1m using avg
-      | group using sum,
+      | bucket to 1m using interpolate_delta_histogram(count)
+      | group using sum
+      | map fill::const(0),
       `${local.dataset}`:`fgr.http.client.request`
       ${local.where_clauses}
-      | map rate
-      | align to 1m using avg
+      | bucket to 1m using interpolate_delta_histogram(count)
       | group using sum
     )
     | compute error_pct using /
@@ -72,7 +74,7 @@ locals {
       kind        = "http-client-latency"
       name        = "${var.service_name} – ${var.name} – Latency (${var.env})"
       summary     = "${var.latency_percentile} latency for ${var.name} is over ${var.latency_target}s (${var.env})"
-      description = "avg(last_${local.interval_m}m) of ${var.latency_percentile}(fgr.http.client.request)/1000 > ${var.latency_target}s."
+      description = "avg(last_${local.interval_m}m) of ${var.latency_percentile}(fgr.http.client.request without ${var.error_status_class})/1000 > ${var.latency_target}s."
       threshold   = var.latency_target
       query       = local.latency_query
     }

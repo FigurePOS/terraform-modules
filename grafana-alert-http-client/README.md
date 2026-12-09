@@ -6,7 +6,9 @@ Creates **error-rate (%)** and **latency (seconds)** rules for one remote client
 
 Always filters OTEL `service.name` (the calling service). Pass remote identity via `filters` — note attribute `service` is the gateway/client id, not `service.name`.
 
-Latency: metric is recorded in **ms**; the query divides by 1000 so `latency_target` is in **seconds** (same as `grafana-alert-http-endpoint`). Datadog’s 5000ms threshold → `latency_target = 5`.
+Latency: metric is recorded in **ms**; the query divides by 1000 so `latency_target` is in **seconds** (same as `grafana-alert-http-endpoint`). Datadog’s 5000ms threshold → `latency_target = 5`. Calls of `error_status_class` are left out of latency, so a client timeout fires only the error rate.
+
+Error rate counts calls from the histogram (`interpolate_delta_histogram(count)`). `map rate` on this histogram is the rate of summed milliseconds and weights each call by its duration.
 
 Slack routing is **not** in this module. Platform contact points match `labels.env`.
 
