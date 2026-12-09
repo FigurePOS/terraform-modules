@@ -19,30 +19,34 @@ locals {
   ))
 
   # avg of 1m p95s over a complete (range-5)m bucket. Clock-aligned; Datadog avg(last_10m):p95 at default 15m range.
+  # Failed calls are left out: a client timeout would pin p95 at the timeout and fire together with error rate.
   latency_query = <<-EOT
     `${local.dataset}`:`fgr.http.client.request`
     ${local.where_clauses}
+    | where `http_status_class` != "${var.error_status_class}"
     | bucket to 1m using interpolate_delta_histogram(${local.percentile})
     | map / 1000
     | align to ${local.align_minutes}m using avg
   EOT
 
+  # Share of calls, counted from the histogram. `map rate` on this histogram is the rate of summed ms, which
+  # weights each call by its duration (one 10s timeout counted like 40 fast calls).
+  # fill::const(0) keeps a bucket without errors at 0 instead of dropping it. A range without any error
+  # series returns no data, as before.
   error_rate_query = <<-EOT
     (
       `${local.dataset}`:`fgr.http.client.request`
       ${local.where_clauses}
       | where `http_status_class` == "${var.error_status_class}"
-      | map rate
-      | align to 1m using avg
-      | group using sum,
+      | bucket to ${local.align_minutes}m using interpolate_delta_histogram(count)
+      | group using sum
+      | map fill::const(0),
       `${local.dataset}`:`fgr.http.client.request`
       ${local.where_clauses}
-      | map rate
-      | align to 1m using avg
+      | bucket to ${local.align_minutes}m using interpolate_delta_histogram(count)
       | group using sum
     )
     | compute error_pct using /
     | map * 100
-    | align to ${local.align_minutes}m using avg
   EOT
 }
