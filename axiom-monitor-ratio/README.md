@@ -29,4 +29,6 @@ module "axiom_monitor_delivery_provider_error_rate" {
 }
 ```
 
-Needs the Axiom provider in the service root (`api_token`). Eval every 2m over a 10m lookback. Query is a window average, not “any 1m point”. Fires after 2 consecutive evals.
+Needs the Axiom provider in the service root (`api_token`). Eval every 2m over a 10m lookback (`interval`). Fires after 2 consecutive evals.
+
+The query sums both counters over the whole lookback and divides once, so the value never goes above 100% (a per-minute ratio did when a failure landed in the minute after its request). The lookback needs at least `min_numerator_count` numerator events (default 3, 0 disables); below that the query returns 0, so one failure out of one request does not page. Keep business rejections out of the numerator metric.

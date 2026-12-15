@@ -40,5 +40,5 @@ module "axiom_monitor_payment_gateway" {
 
 Needs the Axiom provider in the service root (`api_token`). Eval every 2m (`interval_minutes`) over a 15m lookback (`range_minutes`, default 15). Fires after 2 consecutive evals.
 
-- Error rate: `100 * error calls / all calls` in a clock-aligned bucket of `range_minutes - 5` (10m at default). Calls are counted from the histogram (`interpolate_delta_histogram(count)`), not with `map rate`: on a histogram that is the rate of summed milliseconds, so a 10s timeout would count like 40 fast calls. A range with no error calls at all returns no data.
+- Error rate: `100 * error calls / all calls` in a clock-aligned bucket of `range_minutes - 5` (10m at default). Calls are counted from the histogram (`interpolate_delta_histogram(count)`), not with `map rate`: on a histogram that is the rate of summed milliseconds, so a 10s timeout would count like 40 fast calls. A range with no error calls at all returns no data. The bucket needs at least `error_rate_min_error_count` error calls (default 3, 0 disables); below that the query returns 0, so one timeout among 30 night calls does not page.
 - Latency: clock-aligned average of 1m p95s over the same bucket (Datadog `avg(last_10m):p95`). Calls of `error_status_class` are left out, so a client timeout shows up in the error rate only, not in both monitors.
