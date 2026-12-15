@@ -13,6 +13,17 @@ variable "error_rate_target" {
   description = "Error rate threshold in percent (100 * 5xx / all client requests)."
 }
 
+variable "error_rate_min_error_count" {
+  type        = number
+  default     = 3
+  description = "Error calls the bucket (range_minutes - 5) needs before the error-rate monitor can alert. Below it the query returns 0, so a single timeout on low night volume does not page. 0 disables the gate."
+
+  validation {
+    condition     = var.error_rate_min_error_count >= 0 && var.error_rate_min_error_count == floor(var.error_rate_min_error_count)
+    error_message = "error_rate_min_error_count must be a non-negative integer."
+  }
+}
+
 variable "error_status_class" {
   type        = string
   default     = "5xx"

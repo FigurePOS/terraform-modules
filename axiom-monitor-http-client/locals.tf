@@ -29,17 +29,21 @@ locals {
     | align to ${local.align_minutes}m using avg
   EOT
 
-  # Share of calls, counted from the histogram. `map rate` on this histogram is the rate of summed ms, which
-  # weights each call by its duration (one 10s timeout counted like 40 fast calls).
-  # fill::const(0) keeps a bucket without errors at 0 instead of dropping it. A range without any error
-  # series returns no data, as before.
-  error_rate_query = <<-EOT
+  # Error calls per bucket, counted from the histogram. `map rate` on this histogram is the rate of summed ms,
+  # which weights each call by its duration (one 10s timeout counted like 40 fast calls).
+  error_count_query = <<-EOT
+    `${local.dataset}`:`fgr.http.client.request`
+    ${local.where_clauses}
+    | where `http_status_class` == "${var.error_status_class}"
+    | bucket to ${local.align_minutes}m using interpolate_delta_histogram(count)
+    | group using sum
+  EOT
+
+  # Share of calls. fill::const(0) keeps a bucket without errors at 0 instead of dropping it. A range without
+  # any error series returns no data, as before.
+  error_pct_query = <<-EOT
     (
-      `${local.dataset}`:`fgr.http.client.request`
-      ${local.where_clauses}
-      | where `http_status_class` == "${var.error_status_class}"
-      | bucket to ${local.align_minutes}m using interpolate_delta_histogram(count)
-      | group using sum
+      ${indent(2, trimspace(local.error_count_query))}
       | map fill::const(0),
       `${local.dataset}`:`fgr.http.client.request`
       ${local.where_clauses}
@@ -48,5 +52,16 @@ locals {
     )
     | compute error_pct using /
     | map * 100
+  EOT
+
+  # Same bucket times the gate (1 when the bucket has enough error calls, else 0), so one timeout among
+  # 30 calls at night does not open the monitor.
+  error_rate_query = var.error_rate_min_error_count == 0 ? local.error_pct_query : <<-EOT
+    (
+      ${indent(2, trimspace(local.error_pct_query))},
+      ${indent(2, trimspace(local.error_count_query))}
+      | map is::gte(${var.error_rate_min_error_count})
+    )
+    | compute error_rate using *
   EOT
 }
