@@ -25,6 +25,17 @@ variable "interval" {
   description = "Lookback window in seconds (Axiom range_minutes). Default 10m."
 }
 
+variable "min_numerator_count" {
+  type        = number
+  default     = 3
+  description = "Numerator events (e.g. failures) the lookback needs before the monitor can alert. Below it the query returns 0, so one failure out of one request does not page. 0 disables the gate."
+
+  validation {
+    condition     = var.min_numerator_count >= 0 && var.min_numerator_count == floor(var.min_numerator_count)
+    error_message = "min_numerator_count must be a non-negative integer."
+  }
+}
+
 variable "name" {
   type        = string
   description = "Monitor title."

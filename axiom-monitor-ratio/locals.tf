@@ -11,22 +11,36 @@ locals {
     [for k, v in var.filters : "| where `${k}` == \"${v}\""],
   ))
 
-  ratio_query = <<-EOT
+  # Counts over the whole lookback, then one ratio. A per-minute ratio averaged over the range went above
+  # 100% when a failure was counted in the minute after its request.
+  numerator_count_query = <<-EOT
+    `${local.dataset}`:`${var.numerator_metric}`
+    ${local.where_clauses}
+    | align using sum
+    | group using sum
+  EOT
+
+  ratio_pct_query = <<-EOT
     (
-      `${local.dataset}`:`${var.numerator_metric}`
-      ${local.where_clauses}
-      | map rate
-      | align to 1m using avg
-      | group using sum,
+      ${indent(2, trimspace(local.numerator_count_query))},
       `${local.dataset}`:`${var.denominator_metric}`
       ${local.where_clauses}
-      | map rate
-      | align to 1m using avg
+      | align using sum
       | group using sum
     )
     | compute ratio_pct using /
     | map * 100
-    | align using avg
+  EOT
+
+  # Ratio times the gate (1 when the lookback has enough numerator events, else 0), so a 1-of-1 failure
+  # at low volume does not open the monitor.
+  ratio_query = var.min_numerator_count == 0 ? local.ratio_pct_query : <<-EOT
+    (
+      ${indent(2, trimspace(local.ratio_pct_query))},
+      ${indent(2, trimspace(local.numerator_count_query))}
+      | map is::gte(${var.min_numerator_count})
+    )
+    | compute ratio using *
   EOT
 
   summary = var.summary != null ? var.summary : var.name
